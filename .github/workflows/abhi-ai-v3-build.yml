@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'ABHI_AI_V3_robot_upgrade_source.zip'
+      - 'ABHI_AI_V3_robot_upgrade_source_FIXED.zip'
       - '.github/workflows/abhi-ai-v3-build.yml'
 
 permissions:
@@ -19,26 +19,25 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Verify upgraded source ZIP
+      - name: Verify corrected source ZIP
         run: |
-          test -f ABHI_AI_V3_robot_upgrade_source.zip
-          echo "Robot upgrade source found"
+          test -f ABHI_AI_V3_robot_upgrade_source_FIXED.zip
+          echo "Corrected robot source found"
 
-      - name: Extract upgraded Android source
+      - name: Extract Android source
         run: |
-          unzip -q ABHI_AI_V3_robot_upgrade_source.zip -d source
+          unzip -q ABHI_AI_V3_robot_upgrade_source_FIXED.zip -d source
           test -f source/ABHI_AI_V3/android/app/build.gradle.kts
           test -f source/ABHI_AI_V3/android/app/src/main/AndroidManifest.xml
           test -f source/ABHI_AI_V3/android/app/src/main/java/com/abhipowersolution/abhiai/FloatingRobotService.kt
           test -f source/ABHI_AI_V3/android/app/src/main/java/com/abhipowersolution/abhiai/MainActivity.kt
-          echo "Android source verified"
+          echo "Android files verified"
 
-      - name: Verify Render backend URL
+      - name: Verify backend URL
         run: |
           grep -q 'https://abhi-ai-v3-backend.onrender.com/' source/ABHI_AI_V3/android/app/build.gradle.kts
-          echo "Backend URL verified"
 
-      - name: Set up Java 17
+      - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -46,12 +45,9 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
-        with:
-          accept-android-sdk-licenses: true
-          log-accepted-android-sdk-licenses: false
 
       - name: Accept SDK licenses
-        run: yes | sdkmanager --licenses
+        run: yes | sdkmanager --licenses || true
 
       - name: Install Android SDK 35
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
@@ -61,11 +57,11 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build autonomous robot APK
+      - name: Build ABHI AI V3 APK
         working-directory: source/ABHI_AI_V3/android
         run: gradle :app:assembleDebug
 
-      - name: Upload ABHI AI V3 APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: ABHI-AI-V3-Autonomous-Robot-APK
