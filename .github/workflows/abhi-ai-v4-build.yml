@@ -3,11 +3,6 @@ name: ABHI AI V4 Android APK
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - "ABHI_AI_V4_3D_FACE_INTEGRATION.zip"
-      - "**/ABHI_AI_V4_3D_FACE_INTEGRATION.zip"
-      - ".github/workflows/abhi-ai-v4-build.yml"
 
 permissions:
   contents: read
@@ -17,26 +12,24 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout source
-        uses: actions/checkout@v4
-
-      - name: Find and extract V4 source
+      - name: Download V4 source from Dropbox
         shell: bash
+        env:
+          V4_ZIP_URL: ${{ secrets.V4_ZIP_URL }}
         run: |
-          ZIP_FILE=$(find . -type f \
-            -name "ABHI_AI_V4_3D_FACE_INTEGRATION.zip" \
-            -print -quit)
-
-          if [ -z "$ZIP_FILE" ]; then
-            echo "V4 ZIP file not found!"
+          if [ -z "$V4_ZIP_URL" ]; then
+            echo "V4_ZIP_URL secret is missing"
             exit 1
           fi
 
-          echo "Found V4 source: $ZIP_FILE"
+          echo "::add-mask::$V4_ZIP_URL"
 
           mkdir -p "$RUNNER_TEMP/abhi-ai-v4"
 
-          unzip -q "$ZIP_FILE" \
+          curl -fL --retry 2 "$V4_ZIP_URL" \
+            -o "$RUNNER_TEMP/ABHI_AI_V4_3D_FACE_INTEGRATION.zip"
+
+          unzip -q "$RUNNER_TEMP/ABHI_AI_V4_3D_FACE_INTEGRATION.zip" \
             -d "$RUNNER_TEMP/abhi-ai-v4"
 
           ANDROID_DIR="$RUNNER_TEMP/abhi-ai-v4/ABHI_AI_V3/android"
@@ -48,8 +41,6 @@ jobs:
           fi
 
           echo "ANDROID_DIR=$ANDROID_DIR" >> "$GITHUB_ENV"
-
-          echo "V4 Android source successfully extracted."
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -66,7 +57,6 @@ jobs:
         shell: bash
         run: |
           cd "$ANDROID_DIR"
-
           gradle :app:assembleDebug \
             -PBACKEND_BASE_URL="https://abhi-ai-v3-backend.onrender.com/"
 
