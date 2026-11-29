@@ -5,8 +5,8 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - "android/**"
-      - "ABHI_AI_V3/android/**"
+      - "ABHI_AI_V4_3D_FACE_INTEGRATION.zip"
+      - "**/ABHI_AI_V4_3D_FACE_INTEGRATION.zip"
       - ".github/workflows/abhi-ai-v4-build.yml"
 
 permissions:
@@ -20,17 +20,36 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Find Android project
+      - name: Find and extract V4 source
         shell: bash
         run: |
-          if [ -f "android/settings.gradle.kts" ]; then
-            echo "ANDROID_DIR=android" >> "$GITHUB_ENV"
-          elif [ -f "ABHI_AI_V3/android/settings.gradle.kts" ]; then
-            echo "ANDROID_DIR=ABHI_AI_V3/android" >> "$GITHUB_ENV"
-          else
-            echo "Android project not found!"
+          ZIP_FILE=$(find . -type f \
+            -name "ABHI_AI_V4_3D_FACE_INTEGRATION.zip" \
+            -print -quit)
+
+          if [ -z "$ZIP_FILE" ]; then
+            echo "V4 ZIP file not found!"
             exit 1
           fi
+
+          echo "Found V4 source: $ZIP_FILE"
+
+          mkdir -p "$RUNNER_TEMP/abhi-ai-v4"
+
+          unzip -q "$ZIP_FILE" \
+            -d "$RUNNER_TEMP/abhi-ai-v4"
+
+          ANDROID_DIR="$RUNNER_TEMP/abhi-ai-v4/ABHI_AI_V3/android"
+
+          if [ ! -f "$ANDROID_DIR/settings.gradle.kts" ]; then
+            echo "Android project not found after extraction!"
+            find "$RUNNER_TEMP/abhi-ai-v4" -maxdepth 4 -type f
+            exit 1
+          fi
+
+          echo "ANDROID_DIR=$ANDROID_DIR" >> "$GITHUB_ENV"
+
+          echo "V4 Android source successfully extracted."
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -47,6 +66,7 @@ jobs:
         shell: bash
         run: |
           cd "$ANDROID_DIR"
+
           gradle :app:assembleDebug \
             -PBACKEND_BASE_URL="https://abhi-ai-v3-backend.onrender.com/"
 
